@@ -1,0 +1,37 @@
+[project]
+name = "ai-assistant-task-data"
+version = "0.1.0"
+description = "Teacher-task rows for the AI Assistant fine-tuning set"
+readme = "README.md"
+requires-python = ">=3.13,<3.14"
+authors = [{ name = "Jovan Maric", email = "jovan.maric@petlja.com" }]
+# The fine-tuning repo is NOT a dependency: its pyproject pulls torch and vllm,
+# which have no Windows wheels. `fine_tuning.py` puts that checkout on sys.path
+# instead. What is listed here is what its light modules (core, judging,
+# io_jsonl) import.
+dependencies = [
+    "click>=8.0",
+    "openai>=1.0",
+    "pydantic>=2.0",
+    "tenacity>=9.1.4",
+    "plct-ai-data-unifier",
+]
+
+[project.scripts]
+astd = "ai_assistant_task_data.cli:cli"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv.sources]
+plct-ai-data-unifier = { path = "../PLCT-AI-Data-Unifier", editable = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ai_assistant_task_data"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

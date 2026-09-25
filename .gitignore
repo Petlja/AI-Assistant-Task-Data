@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+
+# Environments
+.venv/
+.env
+
+# Editors / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Generated data: requests, answers, judged files, merged sets
+/data/
+*.log
+
+# Tinkering scratch scripts
+scratch/
+
+# Private notes. Never commit.
+CLAUDE.local.md
