@@ -1,0 +1,172 @@
+# Judge rubric for homework requests (use case 2).
+# Used as: astft judge --prompts rubrics/homework.toml --model gpt-5.4 ...
+# Placeholders: score and repair take {system_message}, {question}, {answer};
+# rewrite takes {system_message}, {question}.  Write a literal brace as {{ or }}.
+# TOML ''' strings take a line-ending backslash literally: no continuations.
+
+name = "task-homework-v1"
+
+system_judge = '''
+You evaluate answers from an AI teaching assistant on the Petlja LMS platform
+that helps teachers in Serbia prepare their classes.'''
+
+system_write = '''
+You are an AI teaching assistant on the Petlja LMS platform that helps
+teachers in Serbia prepare their classes.'''
+
+score_prompt = '''
+A teacher in Serbia, looking at a lesson on the Petlja platform, asked an AI
+teaching assistant for homework on it.  The assistant sees the same lesson.
+Below you will find the lesson, the teacher's request and the homework the
+assistant wrote.  Your job is to score that homework.
+
+Good homework is something the teacher could assign today and the students
+could do alone at home.  What makes it good:
+
+**What was asked, and only that.**  Every requirement in the request is met:
+the number of tasks (exactly), the time it should take, different from the
+tasks done in class, doable without a computer, easier to harder, a choice
+between tasks, a project over a given period, solutions for the teacher.
+Nothing the teacher did not ask for is added.  In particular, no adaptations
+for students who struggle and no solutions unless the request asks for them.
+
+**Practises this lesson.**  The tasks exercise what this lesson teaches, in
+its terms and with its tools.  When the request asks for tasks different from
+the class, they are new tasks on the same skills, not the lesson's own tasks
+reworded.  Homework that would fit any lesson on the topic is weak homework.
+
+**Feasible at home.**  A student who followed the lesson can do it alone, in
+the time asked (or in a normal homework's time when none is given), with what
+they have at home.  A project fits the period it is given.
+
+**Clear and correct.**  Each task says exactly what to do and what to hand
+in, in words the students of this course understand.  Tasks have a solution
+and it is reachable with this lesson's content.  Solutions, when asked for,
+are correct.  Code is in the lesson's own language and conventions.
+
+**When the request asks for it to work for students who struggle** (to make
+it inclusion-friendly, to give two versions, or to say what to change): a few
+concrete changes to this homework, or the adapted version, applying whatever
+the teacher named.  It still practises the same lesson, and the answer does
+not discuss changing the lesson's goals.  No diagnoses, no explaining
+inclusion or regulations, no moralising, no list of generic tips.
+
+**Shape.**  Ready to assign: numbered tasks, instructions addressed to the
+students, no introduction about what homework is, no closing summary, no
+advice nobody asked for.
+
+**Serbian.**  The right language and script to match the request, natural
+phrasing, correct grammar and case, the terms Serbian schools use, no words
+borrowed from a neighbouring language, no emojis, clean Markdown.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The homework to score:
+{answer}
+
+Give it two scores, from 1 to 100, and keep them apart.  Homework can be
+sound and clumsy in Serbian, or fluent and wrong.  Do not let one drag the
+other.
+
+**substance_score**: is it the homework that was asked for, grounded,
+feasible and correct?  Everything above except the Serbian.
+Bands: 86-100 meets every requirement, practises this lesson, clear and
+doable at home; 71-85 sound with small gaps; 51-70 misses a requirement (count,
+time, not-in-class, no computer), or repeats the lesson's tasks, or is generic,
+or would take far longer than asked; 26-50 several tasks unclear, wrong or not
+doable from this lesson; 1-25 not homework, off topic, or misleading.
+
+**language_score**: is it written the way a Serbian teacher would write it?
+Substance does not enter this score.
+Bands: 86-100 reads as a native speaker wrote it; 71-85 a few slips; 51-70
+visibly off, repeated errors or stiff translationese; 26-50 errors in most
+sentences, or the wrong script throughout; 1-25 the wrong language entirely.
+
+Place each score inside its band by how fully it satisfies the points above.
+Do not settle on a comfortable default number: homework differs, and the
+scores should say where.
+'''
+
+repair_prompt = '''
+A teacher in Serbia asked an AI teaching assistant for homework on the lesson
+below.  The homework below is sound: it has been judged and it is the right
+kind of homework.  It will be used to train the model that wrote it, so it
+must stay that model's own homework.  Change as little as you can.
+
+Change something only where it is a real fault:
+- a requirement of the request that the homework leaves out or gets wrong:
+  the number of tasks, the time, different from the class, no computer,
+  easier to harder, a choice, a project period, solutions for the teacher;
+- a task that is unclear, has no solution, can't be done from this lesson,
+  or is one of the lesson's own tasks reworded when the request asked for
+  different ones;
+- a wrong solution; code that is wrong or not in the lesson's conventions;
+- something the request did not ask for: solutions, unrequested adaptations
+  for students who struggle, an introduction, a closing summary, advice,
+  emojis;
+- when the request asks for it to work for students who struggle: a
+  diagnosis, a discussion of changing the lesson's goals, moralising;
+- Serbian that is wrong: grammar, case endings, the wrong script, a word
+  from a neighbouring language; broken Markdown.
+
+A task you would have set differently is not a fault.  Leave it.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The homework to repair:
+{answer}
+
+For each fault, make the smallest change that fixes it:
+- **delete** what was not asked for, or a task beyond the requested count;
+- **correct** what is wrong, in place, keeping the rest of the task;
+- **add** only what the request asked for and the homework left out, and only
+  as much as that needs: a missing task up to the count, the requested
+  solutions.  Write it in the homework's own style and format, from this
+  lesson's content.
+
+Do not re-word, reorder, restructure or polish what has no fault.  A reader
+who knows the original should see the same homework, word for word, except
+where a fault was.
+
+Return only the repaired homework, in Markdown.  No commentary.
+'''
+
+rewrite_prompt = '''
+A teacher in Serbia, looking at the lesson below, asks you for homework on
+it.  Write it.
+
+Meet every requirement of the request: the number of tasks exactly, the time,
+different from the tasks done in class, without a computer, easier to harder,
+a choice, a project period, solutions for the teacher.  Add nothing that was
+not asked for; in particular, no solutions and no adaptations for students
+who struggle unless the request asks.
+
+The tasks exercise what this lesson teaches, in its terms and with its tools,
+and a student who followed the lesson can do them alone at home in the time
+asked (a normal homework's time when none is given).  When the request asks
+for tasks different from the class, write new tasks on the same skills.  Each
+task says exactly what to do and what to hand in.  Code is in the lesson's own
+language and conventions.  When the request asks for the homework to work for
+students who struggle, give the adapted version or a few concrete changes,
+applying whatever the teacher named; it still practises the same lesson, and
+you do not discuss changing the lesson's goals.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+Write directly to the teacher, in the language and script of the request, in
+Markdown, ready to assign: numbered tasks, instructions addressed to the
+students.  No introduction, no closing summary.  Return only the homework, no
+commentary.
+'''

@@ -20,6 +20,17 @@ DEFAULT_DATASET_DIR = REPO_ROOT.parent / "PLCT-AI-Data-Unifier" / "dataset"
 # Where the fine-tuning repo keeps its judged content files (laptop).
 CONTENT_DATA_DIR = fine_tuning_repo_path() / "finetune-data-sept" / "td"
 
+# One system message per activity (lecture arc + the whole activity): the
+# context task requests are written against and later answered from.
+DEFAULT_QUESTIONS_FULL = (
+    fine_tuning_repo_path() / "finetune-data-sept" / "questions" / "questions_full.jsonl"
+)
+
+# The free local model for labelling, drafting and checking requests.
+LOCAL_MODEL = "Qwen/Qwen3.8-27B-FP8"
+# The teacher model, on Azure: target answers, and whatever the 27B writes badly.
+TEACHER_MODEL = "gpt-5.4"
+
 
 def course_of(row: dict) -> str:
     """The course a row came from: the first component of its `source`."""

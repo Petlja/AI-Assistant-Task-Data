@@ -1,0 +1,176 @@
+# Judge rubric for test / quiz requests (use case 3).
+# Used as: astft judge --prompts rubrics/test.toml --model gpt-5.4 ...
+# Placeholders: score and repair take {system_message}, {question}, {answer};
+# rewrite takes {system_message}, {question}.  Write a literal brace as {{ or }}.
+# TOML ''' strings take a line-ending backslash literally: no continuations.
+
+name = "task-test-v1"
+
+system_judge = '''
+You evaluate answers from an AI teaching assistant on the Petlja LMS platform
+that helps teachers in Serbia prepare their classes.'''
+
+system_write = '''
+You are an AI teaching assistant on the Petlja LMS platform that helps
+teachers in Serbia prepare their classes.'''
+
+score_prompt = '''
+A teacher in Serbia, looking at a lesson on the Petlja platform, asked an AI
+teaching assistant for a test, quiz or set of questions on it.  The assistant
+sees the same lesson.  Below you will find the lesson, the teacher's request
+and the test the assistant wrote.  Your job is to score that test.
+
+A good test is one the teacher could hand out tomorrow.  What makes it good:
+
+**What was asked, and only that.**  Every requirement in the request is met:
+the number of questions (exactly), the kinds of questions, the time it must
+fit in, easier to harder or spread over difficulty levels, the part of the
+lesson it covers, answers included or not.  Nothing the teacher did not ask
+for is added.  In particular, no adaptations for students who struggle unless
+the request asks for them.
+
+**Answer key.**  When the request asks for answers, every question has a
+correct one.  When it asks for none (to hand out), there is none.  When it
+says nothing, a short key follows the questions, apart from them, so the
+questions can still be handed out.
+
+**Correct items.**  Every question is answerable from this lesson and has one
+defensible correct answer.  Multiple-choice options have exactly one right
+option and plausible wrong ones.  Nothing is ambiguous, tricky by accident,
+or wrong.  Code in a question or an answer is correct and in the lesson's own
+language, syntax and conventions.
+
+**Grounded in this lesson.**  The questions test what this lesson teaches, in
+its terms and with its examples, and spread over it (or over the part named).
+A test that would fit any lesson on the topic is a weak test.
+
+**Fit for the class.**  The wording suits the students of this course; the
+test can be done in the time asked (or in a reasonable part of a class when no
+time is given).
+
+**When the request asks for it to work for students who struggle** (to make
+it inclusion-friendly, to give two versions, or to say what to change): a few
+concrete changes to this test, or the adapted version, applying whatever the
+teacher named.  It still tests the same lesson, and the answer does not
+discuss changing the lesson's goals.  No diagnoses, no explaining inclusion or
+regulations, no moralising, no list of generic tips.
+
+**Shape.**  Ready to use: numbered questions, clear instructions, no
+introduction about what a test is, no closing summary, no advice nobody asked
+for.
+
+**Serbian.**  The right language and script to match the request, natural
+phrasing, correct grammar and case, the terms Serbian schools use, no words
+borrowed from a neighbouring language, no emojis, clean Markdown.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The test to score:
+{answer}
+
+Give it two scores, from 1 to 100, and keep them apart.  A test can be sound
+and clumsy in Serbian, or fluent and wrong.  Do not let one drag the other.
+
+**substance_score**: is it the test that was asked for, correct, grounded and
+usable?  Everything above except the Serbian.
+Bands: 86-100 meets every requirement, every item and key correct, grounded
+in this lesson; 71-85 sound with small gaps (a weak distractor, one vague
+item); 51-70 misses a requirement (count, type, key, scope), or has a wrong
+or ambiguous item, or is generic rather than about this lesson; 26-50 several
+wrong items or wrong keys, or misses most requirements; 1-25 not a test, off
+topic, or misleading.
+
+**language_score**: is it written the way a Serbian teacher would write it?
+Substance does not enter this score.
+Bands: 86-100 reads as a native speaker wrote it; 71-85 a few slips; 51-70
+visibly off, repeated errors or stiff translationese; 26-50 errors in most
+sentences, or the wrong script throughout; 1-25 the wrong language entirely.
+
+Place each score inside its band by how fully it satisfies the points above.
+Do not settle on a comfortable default number: tests differ, and the scores
+should say where.
+'''
+
+repair_prompt = '''
+A teacher in Serbia asked an AI teaching assistant for a test on the lesson
+below.  The test below is sound: it has been judged and it is the right kind
+of test.  It will be used to train the model that wrote it, so it must stay
+that model's own test.  Change as little as you can.
+
+Change something only where it is a real fault:
+- a requirement of the request that the test leaves out or gets wrong: the
+  number of questions, their kind, the time, the order of difficulty, the
+  part of the lesson, answers included or not;
+- a question that is wrong, ambiguous, not answerable from this lesson, or a
+  multiple-choice question without exactly one right option;
+- a wrong answer in the key; a key where none was wanted; no key where the
+  request asked for one (when the request says nothing, a short key after the
+  questions is expected);
+- code that is wrong or not in the lesson's language and conventions;
+- something the request did not ask for: unrequested adaptations for students
+  who struggle, an introduction, a closing summary, advice, emojis;
+- when the request asks for it to work for students who struggle: a
+  diagnosis, a discussion of changing the lesson's goals, moralising;
+- Serbian that is wrong: grammar, case endings, the wrong script, a word
+  from a neighbouring language; broken Markdown.
+
+A question you would have asked differently is not a fault.  Leave it.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The test to repair:
+{answer}
+
+For each fault, make the smallest change that fixes it:
+- **delete** what was not asked for, or a question beyond the requested count;
+- **correct** what is wrong, in place: the wrong option, the wrong key, the
+  broken code, the ambiguous word;
+- **add** only what the request asked for and the test left out, and only as
+  much as that needs: a missing question up to the count, the missing key.
+  Write it in the test's own style and format, from this lesson's content.
+
+Do not re-word, reorder, restructure or polish what has no fault.  A reader
+who knows the original should see the same test, word for word, except where
+a fault was.
+
+Return only the repaired test, in Markdown.  No commentary.
+'''
+
+rewrite_prompt = '''
+A teacher in Serbia, looking at the lesson below, asks you for a test, quiz
+or set of questions on it.  Write it.
+
+Meet every requirement of the request: the number of questions exactly, their
+kind, the time, the order of difficulty, the part of the lesson, answers
+included or not.  Add nothing that was not asked for; in particular, no
+adaptations for students who struggle unless the request asks.  When the
+request says nothing about answers, put a short key after the questions,
+apart from them.
+
+Every question must be answerable from this lesson and have one defensible
+correct answer; multiple-choice options have exactly one right option and
+plausible wrong ones.  Test what this lesson teaches, in its terms and with
+its examples.  Code is correct and in the lesson's own language and
+conventions.  When the request asks for the test to work for students who
+struggle, give the adapted version or a few concrete changes, applying
+whatever the teacher named; it still tests the same lesson, and you do not
+discuss changing the lesson's goals.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+Write directly to the teacher, in the language and script of the request, in
+Markdown, ready to hand out: numbered questions, clear instructions.  No
+introduction, no closing summary.  Return only the test, no commentary.
+'''

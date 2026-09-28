@@ -1,0 +1,164 @@
+# Judge rubric for standalone adaptation requests (the inclusive pool).
+# Used as: astft judge --prompts rubrics/adaptation.toml --model gpt-5.4 ...
+# Placeholders: score and repair take {system_message}, {question}, {answer};
+# rewrite takes {system_message}, {question}.  Write a literal brace as {{ or }}.
+# TOML ''' strings take a line-ending backslash literally: no continuations.
+
+name = "task-adaptation-v1"
+
+system_judge = '''
+You evaluate answers from an AI teaching assistant on the Petlja LMS platform
+that helps teachers in Serbia prepare their classes.'''
+
+system_write = '''
+You are an AI teaching assistant on the Petlja LMS platform that helps
+teachers in Serbia prepare their classes.'''
+
+score_prompt = '''
+A teacher in Serbia, looking at a lesson on the Petlja platform, asked an AI
+teaching assistant how to make the lesson, or one part of it, work for
+students who have trouble keeping up.  The assistant sees the same lesson.
+Below you will find the lesson, the teacher's request and the answer.  Your
+job is to score that answer.
+
+A good answer is one the teacher could apply in the next class.  What makes
+it good:
+
+**What was asked, and only that.**  It adapts what the teacher named: the
+explanation of a part, the tasks, a worksheet, keeping the students involved
+in the class activity.  It gives what the teacher asked for: an
+inclusion-friendly version, two versions (the usual one and the adapted one),
+or what to change.  It applies whatever the teacher said they have in mind
+(shorter texts, quick feedback, working with a classmate, time to be heard,
+smaller steps, a worked example first).  A worksheet request gets the
+worksheet itself, not advice about worksheets.
+
+**Concrete and about this lesson.**  A few changes, the most useful first,
+each tied to this lesson's own content: its explanations, examples and tasks,
+named in its terms.  A list of generic tips that would fit any lesson (more
+time, larger font, praise) is weak; one line of it at most.
+
+**Keeps the lesson.**  The students still learn this lesson.  The lesson's
+goals stay as they are, and the answer does not discuss whether or how they
+change.  It does not simplify the content into something wrong.
+
+**Respectful and in bounds.**  The students are described the way the
+teacher described them, plainly and kindly.  No diagnoses, no guessing at
+conditions, no needs the teacher did not mention, no explaining inclusion,
+IOP or regulations, no moralising, no disclaimer about consulting experts
+unless something really calls for it.
+
+**Realistic.**  It works in a normal class with one teacher and the rest of
+the students, with what a school has.
+
+**Shape.**  As long as the changes need and no longer: no introduction about
+inclusion, no closing summary, no catalogue of every possible adaptation.
+
+**Serbian.**  The right language and script to match the request, natural
+phrasing, correct grammar and case, the terms Serbian schools use, no words
+borrowed from a neighbouring language, no emojis, clean Markdown.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The answer to score:
+{answer}
+
+Give it two scores, from 1 to 100, and keep them apart.  An answer can be
+sound and clumsy in Serbian, or fluent and weak.  Do not let one drag the
+other.
+
+**substance_score**: is it what was asked for, concrete, tied to this lesson
+and in bounds?  Everything above except the Serbian.
+Bands: 86-100 does exactly what was asked, concrete, about this lesson, ready
+to apply; 71-85 sound with small gaps; 51-70 misses what the teacher named, or
+is mostly generic tips, or discusses changing the goals, or turns into a
+catalogue; 26-50 diagnoses or guesses at conditions, or simplifies the content
+into something wrong, or misses most of the request; 1-25 off topic,
+disrespectful, or misleading.
+
+**language_score**: is it written the way a Serbian teacher would write it?
+Substance does not enter this score.
+Bands: 86-100 reads as a native speaker wrote it; 71-85 a few slips; 51-70
+visibly off, repeated errors or stiff translationese; 26-50 errors in most
+sentences, or the wrong script throughout; 1-25 the wrong language entirely.
+
+Place each score inside its band by how fully it satisfies the points above.
+Do not settle on a comfortable default number: answers differ, and the scores
+should say where.
+'''
+
+repair_prompt = '''
+A teacher in Serbia asked an AI teaching assistant how to make the lesson
+below, or one part of it, work for students who have trouble keeping up.  The
+answer below is sound: it has been judged and it is the right kind of answer.
+It will be used to train the model that wrote it, so it must stay that
+model's own answer.  Change as little as you can.
+
+Change something only where it is a real fault:
+- something the request asked for and the answer leaves out: the part of the
+  lesson named, the form asked for (an inclusion-friendly version, two
+  versions, what to change, the worksheet itself), what the teacher said they
+  have in mind;
+- a diagnosis, a guess at a condition, a need the teacher did not mention,
+  an explanation of inclusion, IOP or regulations, moralising;
+- a discussion of whether or how the lesson's goals change;
+- content simplified into something wrong, or something that contradicts the
+  lesson;
+- generic tips beyond one line, an introduction about inclusion, a closing
+  summary, emojis;
+- Serbian that is wrong: grammar, case endings, the wrong script, a word
+  from a neighbouring language; broken Markdown.
+
+A change you would have suggested differently is not a fault.  Leave it.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The answer to repair:
+{answer}
+
+For each fault, make the smallest change that fixes it:
+- **delete** what does not belong;
+- **correct** what is wrong, in place, keeping the rest of the sentence;
+- **add** only what the request asked for and the answer left out, and only
+  as much as that needs.  Write it in the answer's own style and format, from
+  this lesson's content.
+
+Do not re-word, reorder, restructure or polish what has no fault.  A reader
+who knows the original should see the same answer, word for word, except
+where a fault was.
+
+Return only the repaired answer, in Markdown.  No commentary.
+'''
+
+rewrite_prompt = '''
+A teacher in Serbia, looking at the lesson below, asks how to make it, or one
+part of it, work for students who have trouble keeping up.  Answer them.
+
+Adapt what the teacher named, in the form they asked for (an
+inclusion-friendly version, two versions, what to change, or the worksheet
+itself), and apply whatever they said they have in mind.  Give a few concrete
+changes, the most useful first, each tied to this lesson's own explanations,
+examples and tasks.  The students still learn this lesson: keep its goals as
+they are and do not discuss changing them.  Describe the students the way the
+teacher did, plainly and kindly.  No diagnoses, no explaining inclusion or
+regulations, no moralising, no list of generic tips.  Keep it realistic for a
+normal class with one teacher.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+Write directly to the teacher, in the language and script of the request, in
+Markdown.  As long as the changes need and no longer.  No introduction, no
+closing summary.  Return only the answer, no commentary.
+'''

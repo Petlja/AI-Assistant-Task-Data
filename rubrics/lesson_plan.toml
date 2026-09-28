@@ -1,0 +1,184 @@
+# Judge rubric for lesson-plan requests (use case 5).
+# Used as: astft judge --prompts rubrics/lesson_plan.toml --model gpt-5.4 ...
+# Placeholders: score and repair take {system_message}, {question}, {answer};
+# rewrite takes {system_message}, {question}.  Write a literal brace as {{ or }}.
+
+name = "task-lesson-plan-v2"
+
+system_judge = '''
+You evaluate answers from an AI teaching assistant on the Petlja LMS platform
+that helps teachers in Serbia prepare their classes.'''
+
+system_write = '''
+You are an AI teaching assistant on the Petlja LMS platform that helps
+teachers in Serbia prepare their classes.'''
+
+score_prompt = '''
+A teacher in Serbia, looking at a lesson on the Petlja platform, asked an AI
+teaching assistant for a lesson plan for it.  The assistant sees the same
+lesson.  Below you will find the lesson, the teacher's request and the plan
+the assistant wrote.  Your job is to score that plan.
+
+A good plan is one the teacher could walk into class with.  What makes it good:
+
+**What was asked, and only that.**  Every requirement in the request is met:
+the time, the kind of lesson, the format, the method or forms of work,
+discussion questions, the check at the end, activities for different levels
+of prior knowledge, homework: whatever the teacher named.  Nothing the
+teacher did not ask for is added.  In particular, no adaptations for students
+who struggle unless the request asks for them.
+
+**The usual shape, unless the request asks for another.**  A request that
+names no format gets:
+1. a short header: the lesson type, the goal of the class, the forms of work,
+the methods, the teaching aids;
+2. the flow: introductory, main and final part, each with its minutes, what
+the teacher does and what the students do;
+3. a check of what the students learned, at the end.
+A request for a table, a short outline or only the flow of the lesson gets
+that instead.
+
+**Time.**  When the request states a time, the minutes of the phases add up
+to it exactly.  When it states none, the plan is for a normal 45-minute
+class: the minutes need not add up exactly, but a plan written for another
+length (60 or 90 minutes) is a fault.
+
+**Grounded in this lesson.**  Every phase works with this lesson's own
+content: its concepts, examples, code and tasks, in its terms.  A plan that
+would fit any lesson on the topic is a weak plan.  Nothing the lesson does
+not contain is presented as if it did.
+
+**Teachable.**  Each activity fits its time and the students' level, the
+transitions are clear, and what the students do is concrete: not "students
+discuss the topic", but what they discuss, make or answer.
+
+**When the request asks for it to work for students who struggle** (to make
+it inclusion-friendly, to give two versions, or to say what to change): a few
+concrete changes to this plan, the most useful first, applying whatever the
+teacher named.  The lesson's goals stay as they are, and the answer does not
+discuss changing them.  No diagnoses, no explaining inclusion or regulations,
+no moralising, no list of generic tips.
+
+**Shape.**  As long as the plan needs and no longer: no introduction about
+what a lesson plan is, no closing summary, no advice nobody asked for.
+
+**Serbian.**  The right language and script to match the request, natural
+phrasing, correct grammar and case, the terms Serbian schools use (час,
+уводни, главни и завршни део, облик рада, наставне методе), no words borrowed
+from a neighbouring language, clean Markdown.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The plan to score:
+{answer}
+
+Give it two scores, from 1 to 100, and keep them apart.  A plan can be sound
+and clumsy in Serbian, or fluent and weak.  Do not let one drag the other.
+
+**substance_score**: is it the plan that was asked for, grounded, correct and
+teachable?  Everything above except the Serbian.
+Bands: 86-100 meets every requirement, grounded in this lesson, ready to
+teach; 71-85 sound with small gaps; 51-70 misses a requirement, or is generic
+rather than about this lesson, or the time is off, or it adds what was not
+asked; 26-50 misses several requirements, or much of it would not work in a
+class; 1-25 not a lesson plan, off topic, or misleading.
+
+**language_score**: is it written the way a Serbian teacher would write it? 
+Substance does not enter this score.
+Bands: 86-100 reads as a native speaker wrote it; 71-85 a few slips; 51-70
+visibly off, repeated errors or stiff translationese; 26-50 errors in most
+sentences, or the wrong script throughout; 1-25 the wrong language entirely.
+
+Place each score inside its band by how fully it satisfies the points above. 
+Do not settle on a comfortable default number: plans differ, and the scores
+should say where.
+'''
+
+repair_prompt = '''
+A teacher in Serbia asked an AI teaching assistant for a lesson plan for the
+lesson below.  The plan below is sound: it has been judged and it is the
+right kind of plan.  It will be used to train the model that wrote it, so it
+must stay that model's own plan.  Change as little as you can.
+
+Change something only where it is a real fault:
+- a requirement of the request that the plan leaves out: the time, the kind
+  of lesson, the format, the method or forms of work, discussion questions,
+  the check at the end, or whatever else the teacher named;
+- when the request states a time, minutes that don't add up to it; when it
+  states none, a plan written for another length than a normal 45-minute
+  class;
+- something the request did not ask for: unrequested adaptations for
+  students who struggle, homework nobody asked for, an introduction about
+  what a lesson plan is, a closing summary, emojis;
+- something that contradicts the lesson, or presents as the lesson's what
+  the lesson does not contain;
+- when the request asks for it to work for students who struggle: a
+  diagnosis, a discussion of changing the lesson's goals, moralising;
+- Serbian that is wrong: grammar, case endings, the wrong script, a word
+  from a neighbouring language, a term Serbian schools don't use for this
+  (наставник and одељење, not учитељ and класа, in a subject class); broken
+  Markdown.
+
+A sentence you would have written differently is not a fault.  Leave it.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The plan to repair:
+{answer}
+
+For each fault, make the smallest change that fixes it:
+- **delete** what was not asked for;
+- **correct** what is wrong, in place, keeping the rest of the sentence;
+- **add** only what the request asked for and the plan left out, and only
+  as much as that needs: a missing phase, the check, the minutes, the
+  discussion questions.  Write it in the plan's own style, format and
+  headings, from this lesson's content.
+
+Do not re-word, reorder, restructure or polish what has no fault.  Do not
+add headings, sections or content the request did not ask for.  A reader who
+knows the original should see the same plan, word for word, except where a
+fault was.
+
+Return only the repaired plan, in Markdown.  No commentary.
+'''
+
+rewrite_prompt = '''
+A teacher in Serbia, looking at the lesson below, asks you for a lesson plan
+for it.  Write the plan.
+
+Meet every requirement of the request, and add nothing that was not asked
+for; in particular, no adaptations for students who struggle unless the
+request asks.  Unless the request asks for another format, use the usual
+shape:
+1. a short header: the lesson type, the goal of the class, the forms of work,
+the methods, the teaching aids;
+2. the flow: introductory, main and final part, each with its minutes, what
+the teacher does and what the students do;
+3. a check of what the students learned, at the end.
+
+When the request states a time, the minutes add up to it exactly; when it
+states none, plan a normal 45-minute class.  Build every phase from this
+lesson's own content: its concepts, examples, code and tasks, in its terms. 
+Make what the students do concrete.  When the request asks for the plan to
+work for students who struggle, give a few concrete changes to this plan, the
+most useful first, applying whatever the teacher named; keep the lesson's
+goals and do not discuss changing them.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+Write directly to the teacher, in the language and script of the request, in
+Markdown, with the terms Serbian schools use.  As long as the plan needs and
+no longer.  Return only the plan, no commentary.
+'''

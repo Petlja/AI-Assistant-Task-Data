@@ -44,8 +44,14 @@ written_*.jsonl (content rows)                            v
 - **Each pool is judged and ranked on its own.** The content rows are one batch
   and each use case is another, each with its own rubric. Scores from different
   rubrics are not on one scale, so a single ranking would give nearly all the
-  rewrites to the strictest rubric. Each pool rewrites its bottom **20%** by
-  substance score and repairs the rest.
+  rewrites to the strictest rubric.
+- **Each pool sets its own rewrite share.** A repair keeps the base model's own
+  answer and fixes it. A rewrite replaces it with the teacher's, written from
+  the material. The point of the split is to keep no weak answer, so the share
+  is wherever a pool's weak answers stop, not a common number. The content rows
+  use 0.25. For a use case, score it first (`--scores-only`), look at the
+  scores, and then set `--rewrite-share` to match. The share is applied after
+  scoring, so choosing it costs nothing.
 
 ## Rules
 
@@ -79,6 +85,78 @@ Azure calls need `CHATAI_AZURE_API_KEY`, as in the fine-tuning repo.
 
 ## Commands
 
+### Teacher requests: `astd label`, `draw`, `write`, `check`
+
+Requests are built in five steps, each writing a file the next one reads, and a
+`<output>.stats.json` with calls, failures, wall time and tokens.
+
+```bash
+R=data/requests/<run>
+
+# 1. which use cases each activity suits, and its estimated token counts
+#    (local model on vLLM, greedy)
+uv run astd label --course <course> --course <course> -o $R/labels.jsonl
+
+# 2. one recipe per request, drawn in code: use case, requirements, style,
+#    opening, inclusive add-on.  One request per activity per use case.
+uv run astd draw --labels $R/labels.jsonl -n 40 --seed 0 -o $R/recipes.jsonl
+#    (--use-case lesson_plan: only that pool, to try out its recipes)
+#    Activities outside --min-material-tokens (1000) / --max-context-tokens
+#    (8000) are skipped; `label` records both counts.
+
+# 3. each recipe put into a teacher's words (teacher model on Azure)
+uv run astd write --azure --recipes $R/recipes.jsonl -o $R/requests.jsonl
+
+# 4. check each request against its recipe and the style rules (local model),
+#    plus code checks and near-duplicates; --draft writes a YAML file for rating
+uv run astd check --requests $R/requests.jsonl -o $R/checked.jsonl \
+  --draft data/drafts/requests-draft-NN.yaml
+
+# 5. kept requests -> data/questions/<run>/questions_<use case>.jsonl, the
+#    input of `astft gen-answers`.  Repeat --checked to merge runs.
+uv run astd export --checked $R/checked.jsonl --output-dir data/questions/<run>
+```
+
+- **Activities and their context** come from the fine-tuning repo's
+  `questions_full.jsonl` (`--questions`): the lecture arc plus the whole
+  activity, the context the request is later answered from. Held-out courses
+  are skipped, and asking for one is an error.
+- **Recipes are English and say what the teacher wants, never how.** The
+  writer gets style rules and no example requests, so it has no wording to
+  copy. The recipe stays beside the request for counting coverage; the
+  answering model and the judge see only the request.
+- **The local steps need the vLLM server** at `--base-url` (default
+  `http://localhost:8000/v1`) serving `Qwen/Qwen3.8-27B-FP8`. `--azure` sends a
+  step to the teacher model instead (`gpt-5.4`, needs `CHATAI_AZURE_API_KEY`).
+- `check` keeps a request only if the model and the code checks find nothing.
+  It reports openings used by more than 5% of the requests, but does not
+  regenerate them yet.
+
+### Judging a use case
+
+Each use case has its own rubric: a TOML file for `astft judge --prompts`. The
+fine-tuning repo's AGENTS.md describes the format. `judge` runs from the
+fine-tuning repo's environment:
+
+```bash
+FT=../AI-Assistant-Fine-Tuning/.venv-gentd313/Scripts/python.exe
+
+# 1. score only, then look at where the weak answers are
+$FT -m ai_assistant_fine_tuning.cli judge --prompts rubrics/tests.toml --model gpt-5.4 \
+  --answers data/answers/answers_tests.jsonl \
+  --scores-output data/judged/scores_tests.jsonl \
+  --written-output data/judged/written_tests.jsonl --scores-only
+
+# 2. write, at the share chosen from those scores
+$FT -m ai_assistant_fine_tuning.cli judge --prompts rubrics/tests.toml --model gpt-5.4 \
+  --answers data/answers/answers_tests.jsonl \
+  --scores-output data/judged/scores_tests.jsonl \
+  --written-output data/judged/written_tests.jsonl --write split --rewrite-share 0.40
+```
+
+Every scored row records the judge's name. `--resume` refuses files scored by
+a different judge, so one rubric's files can't be continued with another's.
+
 ### `astd merge`
 
 Merges the content rows and the task rows into one judged file for `make-sft`.
@@ -107,5 +185,5 @@ astft make-sft --written ../AI-Assistant-Task-Data/data/merged/written_mix10.jso
 
 ## Not built yet
 
-- The request generator (lesson → teacher requests, per use case).
-- Per-use-case rubrics for `judge`.
+- Regenerating requests whose opening is over-used (`check` only reports them).
+- The rubric files, `rubrics/<use case>.toml`.

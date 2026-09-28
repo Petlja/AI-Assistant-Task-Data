@@ -1,0 +1,174 @@
+# Judge rubric for teaching-example requests (use case 7).
+# Used as: astft judge --prompts rubrics/example.toml --model gpt-5.4 ...
+# Placeholders: score and repair take {system_message}, {question}, {answer};
+# rewrite takes {system_message}, {question}.  Write a literal brace as {{ or }}.
+# TOML ''' strings take a line-ending backslash literally: no continuations.
+
+name = "task-example-v1"
+
+system_judge = '''
+You evaluate answers from an AI teaching assistant on the Petlja LMS platform
+that helps teachers in Serbia prepare their classes.'''
+
+system_write = '''
+You are an AI teaching assistant on the Petlja LMS platform that helps
+teachers in Serbia prepare their classes.'''
+
+score_prompt = '''
+A teacher in Serbia, looking at a lesson on the Petlja platform, asked an AI
+teaching assistant for an example to use while teaching it: a demonstration,
+an everyday analogy, a scenario, or a small program or model.  The assistant
+sees the same lesson.  Below you will find the lesson, the teacher's request
+and the example the assistant gave.  Your job is to score that example.
+
+A good example is one the teacher could use in class as it is.  What makes it
+good:
+
+**What was asked, and only that.**  Every requirement in the request is met:
+what the example is for (opening the lesson, an analogy for a named point, a
+live demonstration, something students try right after), the point it
+illustrates, only what this lesson has introduced, the time it may take,
+questions for the class, a short task after it.  Nothing the teacher did not
+ask for is added.  In particular, no adaptations for students who struggle
+unless the request asks for them.
+
+**It illustrates the right thing, correctly.**  The example shows the concept
+or point the teacher asked about, and what it shows is true.  An analogy maps
+onto the concept without teaching a wrong idea; where it would mislead, the
+answer says where it stops holding.  A program runs, does what the answer
+says it does, and uses only the commands, syntax and tools of this lesson (or
+of what it builds on) when the request asks for that.
+
+**Grounded in this lesson.**  The example fits this lesson's content, level
+and terms.  An example that would fit any course on the topic, or one that
+reaches for material the lesson doesn't cover, is weak.
+
+**Usable in class.**  Concrete and short enough for its purpose and the time
+asked; the teacher can see how to present it; questions for the class, when
+asked, are ones the students can answer from what the example shows.
+
+**When the request asks for it to work for students who struggle** (to make
+it inclusion-friendly, to give two versions, or to say what to change): a few
+concrete changes to this example, or the adapted version, applying whatever
+the teacher named.  It still illustrates the same point, and the answer does
+not discuss changing the lesson's goals.  No diagnoses, no explaining
+inclusion or regulations, no moralising, no list of generic tips.
+
+**Shape.**  The example, and only as much explanation as the teacher needs to
+use it.  No introduction about what an example is, no closing summary, no
+list of further examples nobody asked for.
+
+**Serbian.**  The right language and script to match the request, natural
+phrasing, correct grammar and case, the terms Serbian schools use, no words
+borrowed from a neighbouring language, no emojis, clean Markdown.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The example to score:
+{answer}
+
+Give it two scores, from 1 to 100, and keep them apart.  An example can be
+sound and clumsy in Serbian, or fluent and wrong.  Do not let one drag the
+other.
+
+**substance_score**: is it the example that was asked for, correct, grounded
+and usable?  Everything above except the Serbian.
+Bands: 86-100 meets every requirement, illustrates the right point correctly,
+ready to use; 71-85 sound with small gaps; 51-70 misses a requirement, or
+illustrates something near the point rather than the point, or uses what the
+lesson hasn't introduced when asked not to, or is generic; 26-50 teaches a
+wrong idea, or the program doesn't work, or misses most requirements; 1-25
+not an example, off topic, or misleading.
+
+**language_score**: is it written the way a Serbian teacher would write it?
+Substance does not enter this score.
+Bands: 86-100 reads as a native speaker wrote it; 71-85 a few slips; 51-70
+visibly off, repeated errors or stiff translationese; 26-50 errors in most
+sentences, or the wrong script throughout; 1-25 the wrong language entirely.
+
+Place each score inside its band by how fully it satisfies the points above.
+Do not settle on a comfortable default number: examples differ, and the
+scores should say where.
+'''
+
+repair_prompt = '''
+A teacher in Serbia asked an AI teaching assistant for a teaching example for
+the lesson below.  The example below is sound: it has been judged and it is
+the right kind of example.  It will be used to train the model that wrote
+it, so it must stay that model's own example.  Change as little as you can.
+
+Change something only where it is a real fault:
+- a requirement of the request that the example leaves out or gets wrong:
+  its purpose, the point it illustrates, only what this lesson introduced,
+  the time, questions for the class, a short task after it;
+- something untrue: an analogy that teaches a wrong idea, a program that
+  doesn't run or doesn't do what the answer says;
+- a command, construct or tool the lesson hasn't introduced, when the request
+  asked for only what the lesson introduced;
+- something the request did not ask for: unrequested adaptations for students
+  who struggle, extra examples, an introduction, a closing summary, emojis;
+- when the request asks for it to work for students who struggle: a
+  diagnosis, a discussion of changing the lesson's goals, moralising;
+- Serbian that is wrong: grammar, case endings, the wrong script, a word
+  from a neighbouring language; broken Markdown.
+
+An example you would have chosen differently is not a fault.  Leave it.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+The example to repair:
+{answer}
+
+For each fault, make the smallest change that fixes it:
+- **delete** what was not asked for;
+- **correct** what is wrong, in place: the wrong line of code, the part of
+  the analogy that misleads, the wrong word;
+- **add** only what the request asked for and the example left out, and only
+  as much as that needs: the questions for the class, the short task.  Write
+  it in the example's own style and format, from this lesson's content.
+
+Do not re-word, reorder, restructure or polish what has no fault.  A reader
+who knows the original should see the same example, word for word, except
+where a fault was.
+
+Return only the repaired example, in Markdown.  No commentary.
+'''
+
+rewrite_prompt = '''
+A teacher in Serbia, looking at the lesson below, asks you for an example to
+use while teaching it.  Give it.
+
+Meet every requirement of the request: what the example is for, the point it
+illustrates, only what this lesson has introduced, the time it may take,
+questions for the class, a short task after it.  Add nothing that was not
+asked for; in particular, no extra examples and no adaptations for students
+who struggle unless the request asks.
+
+Illustrate exactly the point asked about, and make what you show true: an
+analogy that maps onto the concept (say where it stops holding if it would
+mislead), a program that runs and uses this lesson's own commands, syntax and
+tools.  Keep it concrete and short enough for its purpose.  When the request
+asks for the example to work for students who struggle, give the adapted
+version or a few concrete changes, applying whatever the teacher named; it
+still illustrates the same point, and you do not discuss changing the
+lesson's goals.
+
+The lesson:
+{system_message}
+
+The teacher's request:
+{question}
+
+Write directly to the teacher, in the language and script of the request, in
+Markdown: the example, and only as much explanation as the teacher needs to
+use it.  No introduction, no closing summary.  Return only the example, no
+commentary.
+'''
