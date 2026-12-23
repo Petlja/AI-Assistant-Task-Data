@@ -4,6 +4,7 @@ version = "0.1.0"
 description = "Teacher-task rows for the AI Assistant fine-tuning set"
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
+license = { text = "MIT" }
 authors = [{ name = "Jovan Maric", email = "jovan.maric@petlja.com" }]
 # The fine-tuning repo is NOT a dependency: its pyproject pulls torch and vllm,
 # which have no Windows wheels. `fine_tuning.py` puts that checkout on sys.path
